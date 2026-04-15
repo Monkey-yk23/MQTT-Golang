@@ -1,0 +1,27 @@
+services:
+  mosquitto:
+    image: eclipse-mosquitto:latest
+    container_name: mosquitto
+    restart: unless-stopped
+    ports:
+      - "1883:1883"    # MQTT
+      - "8883:8883"    # MQTTS (secure)
+      - "9001:9001"    # WebSockets
+    volumes:
+      - ./mosquitto-config:/mosquitto/config
+      - ./mosquitto:/mosquitto/data
+      - ./mosquitto-log:/mosquitto/log
+  backend:
+    build:
+      context: ./
+      dockerfile: Dockerfile
+    depends_on:
+      - mosquitto
+    container_name: go-iot
+  mqtt-web:
+    image: emqx/mqttx-web
+    ports:
+      - "80:80"
+    container_name: mqttx-web
+    depends_on:
+      - mosquitto
