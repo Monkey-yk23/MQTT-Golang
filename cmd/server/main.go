@@ -15,8 +15,8 @@ import (
 func main() {
 	st := store.NewMemory()
 	svc := service.NewReadingService(st)
-	pool := worker.NewWorkerPool()
-	pool.Start(5, svc)
+	pool := worker.NewWorkerPool(svc)
+	pool.Start(5)
 
 	h := handler.NewMessageHandler(pool)
 	sub := mqtt.NewSubscriber("tcp://mosquitto:1883", h)

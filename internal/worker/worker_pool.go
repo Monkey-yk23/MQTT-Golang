@@ -2,7 +2,6 @@ package worker
 
 import (
 	"go-iot/main/internal/models"
-	"go-iot/main/internal/service"
 	"log"
 	"sync"
 )
@@ -13,22 +12,27 @@ type Job struct {
 type Worker struct {
 	jobs    chan Job
 	results chan Job
+	svc     WorkerI
 	wg      sync.WaitGroup
 }
+type WorkerI interface {
+	Process(models.Reading) error
+}
 
-func NewWorkerPool() *Worker {
+func NewWorkerPool(service WorkerI) *Worker {
 	return &Worker{
 		jobs:    make(chan Job, 200),
 		results: make(chan Job, 200),
+		svc:     service,
 	}
 }
-func (w *Worker) Start(workers int, service *service.ReadingService) {
+func (w *Worker) Start(workers int) {
 	log.Printf("Start processing data...")
 	for i := range workers {
 		w.wg.Go(func() {
 			for job := range w.jobs {
 				log.Printf("start worker %v, job %v", i, job.Reading)
-				if err := service.Process(job.Reading); err != nil {
+				if err := w.svc.Process(job.Reading); err != nil {
 					log.Printf("[worker %d] error: %v", i, err)
 				}
 				w.results <- job
